@@ -1,6 +1,6 @@
 # SOFRA ANATOLIA — Turkish Ocakbaşı & Stone Oven Restaurant App
 
-A responsive React + TypeScript + Tailwind CSS web application for an authentic Turkish restaurant (**Sofra Anatolia**), featuring a curated Anatolian menu, **dish-level and order-wide kitchen notes**, full customer & fulfillment data collection, and **one-click WhatsApp order dispatch** to **`+201277616291`**.
+A responsive React + TypeScript + Tailwind CSS web application for an authentic Turkish restaurant (**Sofra Anatolia**), featuring a curated Anatolian menu, **dish-level and order-wide kitchen notes**, full customer & fulfillment data collection, and **one-click WhatsApp order dispatch**.
 
 ---
 
