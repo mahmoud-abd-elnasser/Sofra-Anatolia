@@ -1,19 +1,15 @@
 import { CartItem, CustomerDetails } from '../types';
-import { buildWhatsAppOrderMessage } from './whatsapp';
+import { buildOrderMessage } from './order';
 
 const BOT_TOKEN = import.meta.env.VITE_TELEGRAM_BOT_TOKEN as string;
 const CHAT_ID = import.meta.env.VITE_TELEGRAM_CHAT_ID as string;
-
-export function isTelegramConfigured(): boolean {
-  return Boolean(BOT_TOKEN && CHAT_ID);
-}
 
 export async function sendTelegramOrder(
   cart: CartItem[],
   customer: CustomerDetails,
   orderRef: string
 ): Promise<{ ok: boolean; error?: string }> {
-  if (!isTelegramConfigured()) {
+  if (!BOT_TOKEN || !CHAT_ID) {
     return {
       ok: false,
       error:
@@ -21,9 +17,7 @@ export async function sendTelegramOrder(
     };
   }
 
-  // Reuse the same well-formatted order message already built for WhatsApp
-  // but strip WhatsApp-specific markdown (*bold*, _italic_) → Telegram uses the same syntax ✔
-  const text = buildWhatsAppOrderMessage(cart, customer, orderRef);
+  const text = buildOrderMessage(cart, customer, orderRef);
 
   try {
     const response = await fetch(
@@ -34,7 +28,7 @@ export async function sendTelegramOrder(
         body: JSON.stringify({
           chat_id: CHAT_ID,
           text,
-          parse_mode: 'Markdown', // *bold* and _italic_ render natively in Telegram
+          parse_mode: 'Markdown',
         }),
       }
     );
