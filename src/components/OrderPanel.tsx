@@ -1,15 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertCircle,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Copy,
-  ExternalLink,
+  Loader2,
   MapPin,
   MessageCircle,
   Minus,
   Plus,
+  Send,
   ShoppingBag,
   StickyNote,
   Store,
@@ -20,11 +22,11 @@ import { ORDER_NOTE_CHIPS, RESTAURANT_CONFIG } from '../data/menu';
 import { CartItem, CustomerDetails, OrderType, PaymentMethod } from '../types';
 import {
   buildWhatsAppOrderMessage,
-  buildWhatsAppUrl,
   computeOrderTotals,
   formatCurrency,
   generateOrderReference,
 } from '../utils/whatsapp';
+import { sendTelegramOrder } from '../utils/telegram';
 
 interface OrderPanelProps {
   cart: CartItem[];
@@ -59,9 +61,10 @@ export const OrderPanel: React.FC<OrderPanelProps> = ({
   const [showPreview, setShowPreview] = useState(false);
   const [copied, setCopied] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const [submittedOrder, setSubmittedOrder] = useState<{
     ref: string;
-    url: string;
     message: string;
   } | null>(null);
 
@@ -71,7 +74,6 @@ export const OrderPanel: React.FC<OrderPanelProps> = ({
   );
 
   const previewRef = useMemo(() => submittedOrder?.ref ?? 'SA-PREVIEW', [submittedOrder]);
-
   const liveWhatsAppMessage = useMemo(
     () => buildWhatsAppOrderMessage(cart, customer, previewRef),
     [cart, customer, previewRef]
@@ -102,17 +104,26 @@ export const OrderPanel: React.FC<OrderPanelProps> = ({
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSendWhatsApp = (e: React.FormEvent) => {
+  const handleSendOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (cart.length === 0) return;
     if (!validate()) return;
 
     const ref = generateOrderReference();
     const message = buildWhatsAppOrderMessage(cart, customer, ref);
-    const url = buildWhatsAppUrl(message);
 
-    setSubmittedOrder({ ref, url, message });
-    window.open(url, '_blank', 'noopener,noreferrer');
+    setSending(true);
+    setSendError(null);
+
+    const result = await sendTelegramOrder(cart, customer, ref);
+
+    setSending(false);
+
+    if (result.ok) {
+      setSubmittedOrder({ ref, message });
+    } else {
+      setSendError(result.error ?? 'Failed to send. Please try again.');
+    }
   };
 
   const handleCopySummary = async () => {
@@ -127,44 +138,30 @@ export const OrderPanel: React.FC<OrderPanelProps> = ({
 
   if (submittedOrder) {
     return (
-      <div className="rounded-3xl border border-[#3C5A3E]/30 bg-[#FFFDF9] p-6 shadow-sm">
+      <div className="rounded-3xl border border-[#2CA5E0]/30 bg-[#FFFDF9] p-6 shadow-sm">
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366]/15 text-[#1A7F3C]">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#2CA5E0]/15 text-[#2CA5E0]">
             <CheckCircle2 className="h-8 w-8" />
           </div>
-          <p className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#3C5A3E]">
-            WhatsApp Dispatch Ready
+          <p className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#2CA5E0]">
+            Sent via Telegram ✓
           </p>
           <h3 className="font-display mt-1 text-2xl font-bold text-[#1A1412]">
             Order #{submittedOrder.ref}
           </h3>
           <p className="mt-2 text-sm leading-relaxed text-[#665B53]">
-            Your order details and notes have been formatted and opened in WhatsApp for{' '}
-            <span className="font-semibold text-[#1A1412]">
-              {RESTAURANT_CONFIG.whatsappDisplay}
-            </span>
-            . Tap Send inside WhatsApp to confirm with our kitchen.
+            Your order was delivered directly to our kitchen Telegram — no editing possible.
+            We'll confirm with you shortly!
           </p>
 
           <div className="mt-5 flex w-full flex-col gap-2.5">
-            <a
-              href={submittedOrder.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-3 text-sm font-bold text-[#0F2918] shadow-sm transition-transform hover:scale-[1.01]"
-            >
-              <MessageCircle className="h-4 w-4" />
-              <span>Open WhatsApp Again</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
-
             <button
               type="button"
               onClick={handleCopySummary}
-              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E4D9C7] bg-[#F8F4EC] px-5 py-2.5 text-xs font-semibold text-[#1A1412] hover:border-[#B84228]"
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E4D9C7] bg-[#F8F4EC] px-5 py-2.5 text-xs font-semibold text-[#1A1412] hover:border-[#2CA5E0]"
             >
               {copied ? <Check className="h-3.5 w-3.5 text-[#3C5A3E]" /> : <Copy className="h-3.5 w-3.5" />}
-              <span>{copied ? 'Copied to Clipboard!' : 'Copy Formatted Order Text'}</span>
+              <span>{copied ? 'Copied to Clipboard!' : 'Copy Order Summary'}</span>
             </button>
 
             <button
@@ -213,7 +210,7 @@ export const OrderPanel: React.FC<OrderPanelProps> = ({
 
   return (
     <form
-      onSubmit={handleSendWhatsApp}
+      onSubmit={handleSendOrder}
       className="rounded-3xl border border-[#E4D9C7] bg-[#FFFDF9] shadow-[0_14px_40px_-18px_rgba(26,20,18,0.2)]"
       noValidate
     >
@@ -643,17 +640,38 @@ export const OrderPanel: React.FC<OrderPanelProps> = ({
           )}
         </div>
 
+        {/* Telegram Error */}
+        {sendError && (
+          <div className="mb-3 flex items-start gap-2 rounded-xl border border-[#7B1E26]/30 bg-[#7B1E26]/8 px-3.5 py-3 text-xs text-[#7B1E26]">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <p><span className="font-semibold">Send failed:</span> {sendError}</p>
+          </div>
+        )}
+
         {/* Submit CTA */}
         <button
           type="submit"
-          className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-3.5 text-sm font-bold text-[#0F2918] shadow-md shadow-[#25D366]/20 transition-all hover:bg-[#20BD5A] active:scale-[0.99]"
+          disabled={sending}
+          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#2CA5E0] px-5 py-3.5 text-sm font-bold text-white shadow-md shadow-[#2CA5E0]/20 transition-all hover:bg-[#1A8FC7] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
         >
-          <MessageCircle className="h-4 w-4" />
-          <span>Send Order to WhatsApp</span>
+          {sending ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span>Sending to Kitchen…</span>
+            </>
+          ) : (
+            <>
+              <Send className="h-4 w-4" />
+              <span>Send Order via Telegram</span>
+            </>
+          )}
         </button>
 
         <div className="mt-2.5 flex items-center justify-between text-[11px] text-[#665B53]">
-          <span className="tabular-nums">To: {RESTAURANT_CONFIG.whatsappDisplay}</span>
+          <span className="inline-flex items-center gap-1">
+            <MessageCircle className="h-3 w-3 text-[#2CA5E0]" />
+            <span>Direct to kitchen — no editing</span>
+          </span>
           <button
             type="button"
             onClick={handleCopySummary}

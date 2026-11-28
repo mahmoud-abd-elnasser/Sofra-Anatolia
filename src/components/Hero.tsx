@@ -13,7 +13,7 @@ export const Hero: React.FC<HeroProps> = ({ onExploreMenu, onSelectSignature }) 
       {/* Background image with rich editorial gradient */}
       <div className="absolute inset-0">
         <img
-          src="/images/hero-ocakbasi.jpg"
+          src="/images/hero-ocakbasi.webp"
           alt="Sizzling Turkish Ocakbaşı charcoal grill table with Adana kebabs, lavash bread, and copper mezze"
           className="h-full w-full object-cover object-center opacity-55"
         />
