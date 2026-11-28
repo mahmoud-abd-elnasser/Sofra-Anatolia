@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-limestone: #F8F4EC;
+    --bg-card: #FFFDF9;
+    --bg-warm-tint: #F1E9DA;
+    --terracotta: #B84228;
+    --copper: #C7672E;
+    --sumac: #7B1E26;
+    --olive: #3C5A3E;
+    --obsidian: #1A1412;
+    --ash: #665B53;
+    --border-sand: #E4D9C7;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background-color: var(--bg-limestone);
+    color: var(--obsidian);
+  }
+}
+
+.font-display {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle Anatolian tile geometric hairline background pattern */
+.anatolian-pattern {
+  background-image: radial-gradient(rgba(184, 66, 40, 0.06) 1px, transparent 1px),
+    radial-gradient(rgba(199, 103, 46, 0.04) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
+}
+
+/* Hide scrollbars cleanly on horizontal category strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
